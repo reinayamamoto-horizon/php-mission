@@ -85,9 +85,9 @@ $p2Count = count($player2WonCards);
 echo "プレイヤー1の手札の枚数は{$p1Count}枚です。プレイヤー2の手札の枚数は{$p2Count}枚です。" . PHP_EOL;
 
 if($p1Count > $p2Count) {
-    echo "プレイヤー1の勝利です。" . PHP_EOL;
+    echo "プレイヤー1が1位、プレイヤー2が2位です。" . PHP_EOL;
 }elseif($p1Count< $p2Count){
-    echo "プレイヤー2の勝利です。" . PHP_EOL;
+    echo "プレイヤー2が1位、プレイヤー1が2位です。" . PHP_EOL;
 }else{
     echo "引き分けです。" . PHP_EOL;
 }
