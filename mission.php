@@ -18,7 +18,7 @@ $ranks = [
     "K" => 13,
     "A" => 14
 ];
-$suits = ["♣", "♦", "♥", "♠"];
+$suits = ["スペード", "ダイヤ", "ハート", "クローバー"];
 
 $deck = [];
 foreach ($suits as $suit) {
@@ -36,33 +36,63 @@ shuffle($deck);
 
 echo "カードが配られました" . PHP_EOL;
 fgets(STDIN); 
-$player1Wins = 0;
-$player2Wins = 0;
-$draws = 0;
 
-echo "戦争！" . PHP_EOL;
-fgets(STDIN); 
+$player1WonCards = [];
+$player2WonCards = [];
 
-$card1 = array_shift($player1Deck);
-$card2 = array_shift($player2Deck);
+while (!empty($player1Deck) && !empty($player2Deck)) {
+
+    echo "戦争！" . PHP_EOL;
+    fgets(STDIN); 
+
+    $card1 = array_shift($player1Deck);
+    $card2 = array_shift($player2Deck);
 
 
-echo "プレイヤー1のカードは: {$card1['suit']}の{$card1['rank']}" . PHP_EOL;
-fgets(STDIN); 
+    echo "プレイヤー1のカードは: {$card1['suit']}の{$card1['rank']}です。" . PHP_EOL;
+    fgets(STDIN); 
 
-echo "プレイヤー2のカードは: {$card2['suit']}の{$card2['rank']}" . PHP_EOL;
-fgets(STDIN); 
+    echo "プレイヤー2のカードは: {$card2['suit']}の{$card2['rank']}です。" . PHP_EOL;
+    fgets(STDIN); 
 
-$winner = null;
+    if($card1["value"] == $card2["value"]){
+        echo "引き分けです" . PHP_EOL;
 
-if($card1["value"] == $card2["value"]){
-    $winner = 0;
-    echo "引き分けです" . PHP_EOL;
-}elseif($card1["value"] > $card2["value"]){
-    $winner = 1;
-    echo "プレイヤー1が勝ちました。" . PHP_EOL;
-}else{
-    $winner = 2;
-    echo "プレイヤー2が勝ちました。" . PHP_EOL;
+    }elseif($card1["value"] > $card2["value"]){
+        echo "プレイヤー1が勝ちました。プレイヤー1はカードを2枚もらいました。" . PHP_EOL;
+        $player1WonCards[] = $card1;
+        $player1WonCards[] = $card2;
+
+    }else{
+        echo "プレイヤー2が勝ちました。プレイヤー2はカードを2枚もらいました。" . PHP_EOL;
+        $player2WonCards[] = $card1;
+        $player2WonCards[] = $card2;
+
+    }
 }
+
+// ゲーム終了
+if(empty($player1Deck)){
+    echo "プレイヤー1の手札がなくなりました。" . PHP_EOL;
+}
+if(empty($player2Deck)){
+    echo "プレイヤー2の手札がなくなりました。" . PHP_EOL;
+}
+
+$p1Count = count($player1WonCards);
+$p2Count = count($player2WonCards);
+
+echo "プレイヤー1の手札の枚数は{$p1Count}枚です。プレイヤー2の手札の枚数は{$p2Count}枚です。" . PHP_EOL;
+
+if($p1Count > $p2Count) {
+    echo "プレイヤー1の勝利です。" . PHP_EOL;
+}elseif($p1Count< $p2Count){
+    echo "プレイヤー2の勝利です。" . PHP_EOL;
+}else{
+    echo "引き分けです。" . PHP_EOL;
+}
+
+fgets(STDIN); 
+echo "戦争を終了します。" . PHP_EOL;
+
 ?>
