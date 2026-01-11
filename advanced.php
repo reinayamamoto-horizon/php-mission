@@ -20,131 +20,151 @@ class Card {
     return "{$this->suit}の{$this->rank}";
   }
 
+  public function __toString(): string {
+    return $this->display();
+  }
+
 }
 
 class Player {
   private string $name;
-  private array $deck;
+  private array $deck = [];
   private array $wonCards = [];
 
-  public function __construct(string $name, array $deck){
+  public function __construct(string $name){
     $this->name = $name;
+  }
+
+  public function getName(): string {
+    return $this->name;
+  }
+
+  public function setDeck(array $deck): void {
     $this->deck = $deck;
+  } 
+
+  public function drawCard(): ?Card {
+    return array_shift($this->deck);
+  }
+
+  public function addWonCards(array $cards): void {
+    $this->wonCards = array_merge($this->wonCards, $cards);
   }
 
   public function hasCards(): bool {
     return !empty($this->deck);
   }
 
-  public function playCard(): Card {
-    return array_shift($this->deck);
-  }
-
-  public function receiveCards(Card ...$cards): void{
-    foreach($cards as $card) {
-      $this->wonCards[] = $card;
-    }
-  }
-
   public function getWonCount(): int {
     return count($this->wonCards);
   }
 
-  public function getName(): string{
-    return $this->name;
-  }
 }
 
 class Game {
-  private Player $player1;
-  private Player $player2;
-  
-  public function __construct(Player $player1, Player $player2) {
-    $this->player1 = $player1;
-    $this->player2 = $player2;
-  }
+  private array $players = [];
+  private array $deck = [];
 
   public function start(): void {
-  echo "戦争を開始します。" . PHP_EOL;
+    echo "戦争を開始します。" . PHP_EOL;
     fgets(STDIN);
+
+    $playerCount = $this->askPlayerCount();
+    $this -> createPlayers($playerCount);
+    $this -> createDeck();
+    $this -> dealCards();
 
     echo "カードが配られました。" . PHP_EOL;
     fgets(STDIN);
+    $this->battle();
+    $this->showResult();
 
-    while ($this->player1->hasCards() && $this->player2->hasCards()) {
-        echo "戦争！" . PHP_EOL;
-        fgets(STDIN);
+    echo "戦争を終了します。" . PHP_EOL;
+  }
+  private function askPlayerCount(): int {
+    do {
+      echo "プレイヤーの人数を入力してください（2~5）:". PHP_EOL;
+      $count = (int) trim(fgets(STDIN));
+    } while ($count < 2 || $count > 5);
+    return $count;
+  }
+  private function createPlayers(int $count): void {
+      for ($i = 1; $i <= $count; $i++) {
+          echo "プレイヤー{$i}の名前を入力してください: ";
+          $name = trim(fgets(STDIN));
+          $this->players[] = new Player($name);
+      }
+  }
 
-        $card1 = $this->player1->playCard();
-        $card2 = $this->player2->playCard();
+  private function createDeck(): void {
+      $ranks = [
+          '2'=>2,'3'=>3,'4'=>4,'5'=>5,'6'=>6,
+          '7'=>7,'8'=>8,'9'=>9,'10'=>10,
+          'J'=>11,'Q'=>12,'K'=>13,'A'=>14
+      ];
+      $suits = ["スペード","ダイヤ","ハート","クローバー"];
 
-        echo "{$this->player1->getName()}のカードは {$card1->display()} です。" . PHP_EOL;
-        fgets(STDIN);
+      foreach ($suits as $suit) {
+          foreach ($ranks as $rank => $value) {
+              $this->deck[] = new Card($suit, (string)$rank, $value);
+          }
+      }
 
-        echo "{$this->player2->getName()}のカードは {$card2->display()} です。" . PHP_EOL;
-        fgets(STDIN);
+      shuffle($this->deck);
+  }
 
-        if ($card1->getValue() === $card2->getValue()) {
-            echo "引き分けです。" . PHP_EOL;
-        } elseif ($card1->getValue() > $card2->getValue()) {
-            echo "{$this->player1->getName()}が勝ちました。{$this->player1->getName()}はカードを2枚もらいました。" . PHP_EOL;
-            $this->player1->receiveCards($card1, $card2);
-        } else {
-            echo "{$this->player2->getName()}が勝ちました。{$this->player2->getName()}はカードを２枚もらいました。" . PHP_EOL;
-            $this->player2->receiveCards($card1, $card2);
+  private function dealCards(): void {
+      $chunkSize = (int) ceil(count($this->deck) / count($this->players));
+      $chunks = array_chunk($this->deck, $chunkSize);
+      foreach ($this->players as $i => $player) {
+          $player->setDeck($chunks[$i] ?? []);
+      }
+  }
+   private function battle(): void {
+        while ($this->allPlayersHaveCards()) {
+            echo "戦争！" . PHP_EOL;
+            fgets(STDIN);
+
+            $cards = [];
+            foreach ($this->players as $player) {
+                $card = $player->drawCard();
+                $cards[] = [$player, $card];
+                echo "{$player->getName()}のカードは{$card}です。" . PHP_EOL;
+            }
+
+            $winner = $this->decideWinner($cards);
+            $winner->addWonCards(array_column($cards, 1));
+
+            echo "{$winner->getName()}が勝ちました。" . PHP_EOL;
+            fgets(STDIN);
         }
     }
-    $this->finish();
-  }
-  public function finish(): void {
-  
-  echo "{$this->player1->getName()} の手札の枚数は {$this->player1->getWonCount()}枚です。{$this->player2->getName()} の手札の枚数は {$this->player2->getWonCount()}枚です。" . PHP_EOL;
 
-  if($this->player1->getWonCount() === $this->player2->getWonCount()){
-    echo "引き分けです。". PHP_EOL;
-  }elseif($this->player1->getWonCount() > $this->player2->getWonCount()){
-    echo "プレイヤー1が1位、プレイヤー2が2位です。". PHP_EOL;
-  }else{
-    echo "プレイヤー2が1位、プレイヤー1が2位です。". PHP_EOL;
-  }
+    private function allPlayersHaveCards(): bool {
+        foreach ($this->players as $player) {
+            if (!$player->hasCards()) {
+                return false;
+            }
+        }
+        return true;
+    }
 
-  echo "戦争を終了します。" . PHP_EOL;
-  }
+    private function decideWinner(array $cards): Player {
+        usort($cards, fn($a, $b) => $b[1]->getValue() <=> $a[1]->getValue());
+        return $cards[0][0];
+    }
+
+    private function showResult(): void {
+        usort($this->players, fn($a, $b) => $b->getWonCount() <=> $a->getWonCount());
+
+        foreach ($this->players as $i => $player) {
+            echo ($i+1) . "位: {$player->getName()} ({$player->getWonCount()}枚)" . PHP_EOL;
+        }
+    }
 }
 /* ========= main ========= */
 
-// 山札生成
-$ranks = [
-    "2" => 2,
-    "3" => 3,
-    "4" => 4,
-    "5" => 5,
-    "6" => 6,
-    "7" => 7,
-    "8" => 8,
-    "9" => 9,
-    "10" => 10,
-    "J" => 11,
-    "Q" => 12,
-    "K" => 13,
-    "A" => 14
-];
-$suits = ["スペード", "ダイヤ", "ハート", "クローバー"];
-
-$deck = [];
-foreach ($suits as $suit) {
-    foreach ($ranks as $rank => $value) {
-        $deck[] = new Card($suit, (string)$rank, $value);
-    }
-}
-
-shuffle($deck);
-[$deck1, $deck2] = array_chunk($deck, 26);
-
-$player1 = new Player("プレイヤー1", $deck1);
-$player2 = new Player("プレイヤー2", $deck2);
-
-$game = new Game($player1, $player2);
+$game = new Game();
 $game->start();
 
 ?>
